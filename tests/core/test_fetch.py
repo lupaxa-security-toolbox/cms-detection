@@ -34,10 +34,7 @@ def test_fetch_url_success_keeps_final_url() -> None:
 
 
 def test_fetch_url_returns_error_after_retries() -> None:
-    with patch(
-        "lupaxa.cms_detection.fetch.requests.get",
-        side_effect=requests.RequestException("timeout"),
-    ):
+    with patch("lupaxa.cms_detection.fetch.requests.get", side_effect=requests.RequestException("timeout")):
         page = fetch_url("https://down.example", delay=0, retries=2, timeout=1)
     assert page.ok is False
     assert page.error.startswith("Request failed:")

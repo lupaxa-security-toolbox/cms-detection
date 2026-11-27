@@ -2,33 +2,12 @@
 
 from __future__ import annotations
 
-from lupaxa.cms_detection.engine import (
-    ScoredCms,
-    choose_winner,
-    confidence_for,
-    probe_matches,
-    run_detection,
-    score_passive,
-)
+from lupaxa.cms_detection.engine import ScoredCms, choose_winner, confidence_for, probe_matches, run_detection, score_passive
 from lupaxa.cms_detection.models import FetchResult, PathProbe
 
 
-def _page(
-    *,
-    html: str = "<html></html>",
-    headers: dict[str, str] | None = None,
-    set_cookie: str = "",
-) -> FetchResult:
-    return FetchResult(
-        url="https://target.example/",
-        ok=True,
-        error="",
-        status=200,
-        headers=headers or {},
-        set_cookie=set_cookie,
-        html=html,
-        body=html,
-    )
+def _page(*, html: str = "<html></html>", headers: dict[str, str] | None = None, set_cookie: str = "") -> FetchResult:
+    return FetchResult(url="https://target.example/", ok=True, error="", status=200, headers=headers or {}, set_cookie=set_cookie, html=html, body=html)
 
 
 def test_wordpress_generator_is_medium_and_extracts_version() -> None:
@@ -83,12 +62,7 @@ def test_choose_winner_tie_is_alphabetical() -> None:
 
 
 def test_choose_winner_prefers_higher_points() -> None:
-    scores = score_passive(
-        _page(
-            html='<meta name="generator" content="WordPress 6.4"><script src="https://cdn.shopify.com/x.js"></script>',
-            headers={"x-shopid": "9"},
-        )
-    )
+    scores = score_passive(_page(html='<meta name="generator" content="WordPress 6.4"><script src="https://cdn.shopify.com/x.js"></script>', headers={"x-shopid": "9"}))
     winner = choose_winner(scores)
     assert winner is not None
     assert winner.name == "Shopify"
@@ -103,56 +77,20 @@ def test_drupal_generator_scores() -> None:
 
 
 def test_probe_requires_snippet_not_bare_200() -> None:
-    generic = FetchResult(
-        url="https://target.example/wp-admin/",
-        ok=True,
-        error="",
-        status=200,
-        headers={},
-        set_cookie="",
-        html="<html>home</html>",
-        body="<html>home</html>",
-    )
+    generic = FetchResult(url="https://target.example/wp-admin/", ok=True, error="", status=200, headers={}, set_cookie="", html="<html>home</html>", body="<html>home</html>")
     probe = PathProbe("/wp-admin/", must_contain=("wordpress", "wp-admin"))
     assert probe_matches(generic, probe) is False
-    hit = FetchResult(
-        url="https://target.example/wp-admin/",
-        ok=True,
-        error="",
-        status=200,
-        headers={},
-        set_cookie="",
-        html="<html>wp-admin wordpress</html>",
-        body="<html>wp-admin wordpress</html>",
-    )
+    hit = FetchResult(url="https://target.example/wp-admin/", ok=True, error="", status=200, headers={}, set_cookie="", html="<html>wp-admin wordpress</html>", body="<html>wp-admin wordpress</html>")
     assert probe_matches(hit, probe) is True
 
 
 def test_default_mode_skips_active_paths() -> None:
-    homepage = FetchResult(
-        url="https://blog.example/",
-        ok=True,
-        error="",
-        status=200,
-        headers={},
-        set_cookie="wordpress_test=1",
-        html="<html></html>",
-        body="<html></html>",
-    )
+    homepage = FetchResult(url="https://blog.example/", ok=True, error="", status=200, headers={}, set_cookie="wordpress_test=1", html="<html></html>", body="<html></html>")
     requested: list[str] = []
 
     def fake_fetch(url: str, *, delay: float, retries: int, timeout: float) -> FetchResult:
         requested.append(url)
-        return FetchResult(
-            url=url,
-            ok=True,
-            error="",
-            status=200,
-            headers={},
-            set_cookie="",
-            html="WordPress 6.3 readme",
-            body="WordPress 6.3 readme",
-        )
+        return FetchResult(url=url, ok=True, error="", status=200, headers={}, set_cookie="", html="WordPress 6.3 readme", body="WordPress 6.3 readme")
 
     result = run_detection(homepage, active=False, fetch_path=fake_fetch)
     assert result.cms == "WordPress"
@@ -162,31 +100,13 @@ def test_default_mode_skips_active_paths() -> None:
 
 
 def test_active_mode_requests_login_path() -> None:
-    homepage = FetchResult(
-        url="https://blog.example/",
-        ok=True,
-        error="",
-        status=200,
-        headers={},
-        set_cookie="wordpress_test=1",
-        html="<html></html>",
-        body="<html></html>",
-    )
+    homepage = FetchResult(url="https://blog.example/", ok=True, error="", status=200, headers={}, set_cookie="wordpress_test=1", html="<html></html>", body="<html></html>")
     requested: list[str] = []
 
     def fake_fetch(url: str, *, delay: float, retries: int, timeout: float) -> FetchResult:
         requested.append(url)
         body = "wordpress wp-login" if url.endswith("/wp-login.php") else "WordPress"
-        return FetchResult(
-            url=url,
-            ok=True,
-            error="",
-            status=200,
-            headers={},
-            set_cookie="",
-            html=body,
-            body=body,
-        )
+        return FetchResult(url=url, ok=True, error="", status=200, headers={}, set_cookie="", html=body, body=body)
 
     result = run_detection(homepage, active=True, fetch_path=fake_fetch)
     assert any(url.endswith("/wp-login.php") for url in requested)
@@ -218,16 +138,7 @@ def test_homepage_medium_with_version_skips_confirm_fetch() -> None:
 
 
 def test_default_mode_does_not_probe_when_homepage_is_quiet() -> None:
-    homepage = FetchResult(
-        url="https://hardened.example/",
-        ok=True,
-        error="",
-        status=200,
-        headers={},
-        set_cookie="",
-        html="<html></html>",
-        body="<html></html>",
-    )
+    homepage = FetchResult(url="https://hardened.example/", ok=True, error="", status=200, headers={}, set_cookie="", html="<html></html>", body="<html></html>")
     requested: list[str] = []
 
     def fake_fetch(url: str, *, delay: float, retries: int, timeout: float) -> FetchResult:
@@ -240,41 +151,14 @@ def test_default_mode_does_not_probe_when_homepage_is_quiet() -> None:
 
 
 def test_active_mode_probes_catalogue_when_homepage_is_quiet() -> None:
-    homepage = FetchResult(
-        url="https://hardened.example/",
-        ok=True,
-        error="",
-        status=200,
-        headers={},
-        set_cookie="",
-        html="<html></html>",
-        body="<html></html>",
-    )
+    homepage = FetchResult(url="https://hardened.example/", ok=True, error="", status=200, headers={}, set_cookie="", html="<html></html>", body="<html></html>")
     requested: list[str] = []
 
     def fake_fetch(url: str, *, delay: float, retries: int, timeout: float) -> FetchResult:
         requested.append(url)
         if url.endswith("/readme.html"):
-            return FetchResult(
-                url=url,
-                ok=True,
-                error="",
-                status=200,
-                headers={},
-                set_cookie="",
-                html="WordPress 6.4 readme",
-                body="WordPress 6.4 readme",
-            )
-        return FetchResult(
-            url=url,
-            ok=True,
-            error="",
-            status=200,
-            headers={},
-            set_cookie="",
-            html="generic",
-            body="generic",
-        )
+            return FetchResult(url=url, ok=True, error="", status=200, headers={}, set_cookie="", html="WordPress 6.4 readme", body="WordPress 6.4 readme")
+        return FetchResult(url=url, ok=True, error="", status=200, headers={}, set_cookie="", html="generic", body="generic")
 
     result = run_detection(homepage, active=True, fetch_path=fake_fetch)
     assert any(url.endswith("/readme.html") for url in requested)

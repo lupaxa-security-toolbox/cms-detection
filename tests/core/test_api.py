@@ -25,24 +25,12 @@ def test_schemeless_prefers_https() -> None:
 
 
 def _ok(url: str, html: str) -> FetchResult:
-    return FetchResult(
-        url=url if url.endswith("/") else url + "/",
-        ok=True,
-        error="",
-        status=200,
-        headers={},
-        set_cookie="",
-        html=html,
-        body=html,
-    )
+    return FetchResult(url=url if url.endswith("/") else url + "/", ok=True, error="", status=200, headers={}, set_cookie="", html=html, body=html)
 
 
 def test_detect_returns_wordpress_from_generator() -> None:
     html = '<meta name="generator" content="WordPress 6.4.2">'
-    with patch(
-        "lupaxa.cms_detection.api.fetch_url",
-        return_value=_ok("https://blog.example", html),
-    ):
+    with patch("lupaxa.cms_detection.api.fetch_url", return_value=_ok("https://blog.example", html)):
         result = detect("blog.example")
     assert result.cms == "WordPress"
     assert result.version == "6.4.2"
@@ -51,16 +39,7 @@ def test_detect_returns_wordpress_from_generator() -> None:
 
 
 def test_detect_fetch_failure_sets_error() -> None:
-    failed = FetchResult(
-        url="https://down.example",
-        ok=False,
-        error="Request failed: timeout",
-        status=0,
-        headers={},
-        set_cookie="",
-        html="",
-        body="",
-    )
+    failed = FetchResult(url="https://down.example", ok=False, error="Request failed: timeout", status=0, headers={}, set_cookie="", html="", body="")
     with patch("lupaxa.cms_detection.api.fetch_url", return_value=failed):
         result = detect("https://down.example")
     assert result.cms is None
@@ -69,16 +48,7 @@ def test_detect_fetch_failure_sets_error() -> None:
 
 def test_schemeless_falls_back_to_http() -> None:
     html = '<meta name="generator" content="WordPress 6.4.2">'
-    failed = FetchResult(
-        url="https://blog.example",
-        ok=False,
-        error="Request failed: TLS",
-        status=0,
-        headers={},
-        set_cookie="",
-        html="",
-        body="",
-    )
+    failed = FetchResult(url="https://blog.example", ok=False, error="Request failed: TLS", status=0, headers={}, set_cookie="", html="", body="")
 
     def fake(url: str, **kwargs: object) -> FetchResult:
         if url.startswith("https://"):

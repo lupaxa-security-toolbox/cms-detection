@@ -13,13 +13,7 @@ from lupaxa.cms_detection.version import get_version
 
 def _wp() -> DetectResult:
     return DetectResult(
-        url="https://blog.example/",
-        cms="WordPress",
-        version="6.4.2",
-        confidence="medium",
-        evidence=(Evidence("meta_generator", "WordPress 6.4.2", "WordPress"),),
-        candidates=(),
-        error="",
+        url="https://blog.example/", cms="WordPress", version="6.4.2", confidence="medium", evidence=(Evidence("meta_generator", "WordPress 6.4.2", "WordPress"),), candidates=(), error=""
     )
 
 

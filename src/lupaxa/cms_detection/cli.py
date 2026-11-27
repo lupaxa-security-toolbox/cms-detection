@@ -18,9 +18,7 @@ from .version import get_version
 def _load_urls(value: str) -> list[str]:
     path = Path(value)
     if path.is_file():
-        return [
-            line.strip() for line in path.read_text(encoding="utf-8").splitlines() if line.strip()
-        ]
+        return [line.strip() for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
     return [value]
 
 
@@ -43,17 +41,12 @@ def _evidence_csv(result: DetectResult) -> str:
 
 def _write_output(path: str, fmt: str, results: list[DetectResult]) -> None:
     if fmt == "json":
-        Path(path).write_text(
-            json.dumps([asdict(item) for item in results], indent=2) + "\n",
-            encoding="utf-8",
-        )
+        Path(path).write_text(json.dumps([asdict(item) for item in results], indent=2) + "\n", encoding="utf-8")
         return
     if fmt == "csv":
         with Path(path).open("w", newline="", encoding="utf-8") as handle:
             writer = csv.writer(handle)
-            writer.writerow(
-                ["url", "cms", "version", "confidence", "evidence", "candidates", "error"]
-            )
+            writer.writerow(["url", "cms", "version", "confidence", "evidence", "candidates", "error"])
             for item in results:
                 writer.writerow(
                     [
@@ -67,23 +60,14 @@ def _write_output(path: str, fmt: str, results: list[DetectResult]) -> None:
                     ]
                 )
         return
-    Path(path).write_text(
-        "\n".join(_text_line(item, verbose=False) for item in results) + "\n",
-        encoding="utf-8",
-    )
+    Path(path).write_text("\n".join(_text_line(item, verbose=False) for item in results) + "\n", encoding="utf-8")
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Detect which CMS a website is using.")
     parser.add_argument("input", help="URL or file of URLs (one per line)")
     parser.add_argument("--active", action="store_true", help="Run broader path probes")
-    parser.add_argument(
-        "--format",
-        "-f",
-        choices=("text", "json", "csv"),
-        default="text",
-        help="Stdout / file format",
-    )
+    parser.add_argument("--format", "-f", choices=("text", "json", "csv"), default="text", help="Stdout / file format")
     parser.add_argument("--output", "-o", help="Write results to this file")
     parser.add_argument("--workers", "-w", type=int, default=10)
     parser.add_argument("--delay", type=float, default=0)
@@ -108,13 +92,7 @@ def main(argv: list[str] | None = None) -> int:
         urls = _load_urls(args.input)
         if not urls:
             raise CmsDetectionError("empty input")
-        results = detect_many(
-            urls,
-            workers=args.workers,
-            active=args.active,
-            delay=args.delay,
-            retries=args.retries,
-        )
+        results = detect_many(urls, workers=args.workers, active=args.active, delay=args.delay, retries=args.retries)
         if args.output:
             try:
                 _write_output(args.output, args.format, results)
@@ -125,9 +103,7 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps([asdict(item) for item in results], indent=2))
         elif args.format == "csv":
             writer = csv.writer(sys.stdout)
-            writer.writerow(
-                ["url", "cms", "version", "confidence", "evidence", "candidates", "error"]
-            )
+            writer.writerow(["url", "cms", "version", "confidence", "evidence", "candidates", "error"])
             for item in results:
                 writer.writerow(
                     [

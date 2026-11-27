@@ -63,10 +63,7 @@ def choose_winner(scores: list[ScoredCms]) -> ScoredCms | None:
     """Pick the best ``ScoredCms``, or ``None`` if ``scores`` is empty."""
     if not scores:
         return None
-    return sorted(
-        scores,
-        key=lambda item: (-item.points, -len(item.kinds), item.version is None, item.name),
-    )[0]
+    return sorted(scores, key=lambda item: (-item.points, -len(item.kinds), item.version is None, item.name))[0]
 
 
 def _generator_contents(html: str) -> list[str]:
@@ -93,10 +90,7 @@ def _cookie_names(set_cookie: str) -> list[str]:
     return names
 
 
-def score_passive(
-    page: FetchResult,
-    signatures: tuple[CmsSignature, ...] | None = None,
-) -> list[ScoredCms]:
+def score_passive(page: FetchResult, signatures: tuple[CmsSignature, ...] | None = None) -> list[ScoredCms]:
     """Score homepage signals only."""
     catalogue = signatures if signatures is not None else SIGNATURES
     generators = _generator_contents(page.html)
@@ -136,15 +130,7 @@ def score_passive(
                     points += POINTS["script"]
                     break
         if points:
-            scored.append(
-                ScoredCms(
-                    name=sig.name,
-                    points=points,
-                    evidence=evidence,
-                    version=version,
-                    kinds=frozenset(kinds),
-                )
-            )
+            scored.append(ScoredCms(name=sig.name, points=points, evidence=evidence, version=version, kinds=frozenset(kinds)))
     return scored
 
 
@@ -156,23 +142,10 @@ def probe_matches(page: FetchResult, probe: PathProbe) -> bool:
     return any(snippet.lower() in blob for snippet in probe.must_contain)
 
 
-def _apply_probes(
-    scores: list[ScoredCms],
-    sig: CmsSignature,
-    probes: tuple[PathProbe, ...],
-    base_url: str,
-    fetch_path: FetchPath,
-    delay: float,
-    retries: int,
-) -> None:
+def _apply_probes(scores: list[ScoredCms], sig: CmsSignature, probes: tuple[PathProbe, ...], base_url: str, fetch_path: FetchPath, delay: float, retries: int) -> None:
     current = next((item for item in scores if item.name == sig.name), None)
     for probe in probes:
-        page = fetch_path(
-            base_url.rstrip("/") + probe.path,
-            delay=delay,
-            retries=retries,
-            timeout=5,
-        )
+        page = fetch_path(base_url.rstrip("/") + probe.path, delay=delay, retries=retries, timeout=5)
         if not probe_matches(page, probe):
             continue
         if current is None:
@@ -185,14 +158,7 @@ def _apply_probes(
             current.version = extract_version(page.body, sig.version_patterns)
 
 
-def run_detection(
-    homepage: FetchResult,
-    *,
-    active: bool,
-    fetch_path: FetchPath,
-    delay: float = 0,
-    retries: int = 2,
-) -> DetectResult:
+def run_detection(homepage: FetchResult, *, active: bool, fetch_path: FetchPath, delay: float = 0, retries: int = 2) -> DetectResult:
     """Score homepage, optionally probe, and build a ``DetectResult``."""
     scores = score_passive(homepage)
     winner = choose_winner(scores)
@@ -208,9 +174,7 @@ def run_detection(
         if active:
             for item in top:
                 sig = by_name[item.name]
-                _apply_probes(
-                    scores, sig, sig.active_paths, homepage.url, fetch_path, delay, retries
-                )
+                _apply_probes(scores, sig, sig.active_paths, homepage.url, fetch_path, delay, retries)
     elif not (confident and have_version) and active:
         for sig in SIGNATURES:
             _apply_probes(scores, sig, sig.confirm_paths, homepage.url, fetch_path, delay, retries)
@@ -222,22 +186,6 @@ def run_detection(
     for item in scores:
         all_evidence.extend(item.evidence)
     if winner is None:
-        return DetectResult(
-            url=homepage.url,
-            cms=None,
-            version=None,
-            confidence=None,
-            evidence=tuple(all_evidence),
-            candidates=(),
-            error="",
-        )
+        return DetectResult(url=homepage.url, cms=None, version=None, confidence=None, evidence=tuple(all_evidence), candidates=(), error="")
     others = tuple(sorted(item.name for item in scores if item.name != winner.name))
-    return DetectResult(
-        url=homepage.url,
-        cms=winner.name,
-        version=winner.version,
-        confidence=confidence_for(set(winner.kinds)),
-        evidence=tuple(all_evidence),
-        candidates=others,
-        error="",
-    )
+    return DetectResult(url=homepage.url, cms=winner.name, version=winner.version, confidence=confidence_for(set(winner.kinds)), evidence=tuple(all_evidence), candidates=others, error="")
